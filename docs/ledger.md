@@ -89,6 +89,29 @@ integer microunits, deterministically sorted account balances in integer
 microunits, credited/debited/net supply totals, hash-chain verification, and
 fixed-supply conservation verification.
 
+Phase 2B adds a deterministic account-balance Merkle commitment to each
+snapshot. The `merkle.root_hash` is bound to the latest ledger sequence and
+latest ledger entry hash, while remaining independent of `generated_at` and
+`source` metadata. Leaves are sorted by account id and hash domain-separated
+canonical JSON with the account id, integer `balance_microunits`, and leaf
+index. Parent nodes hash domain-separated canonical JSON with explicit `left`
+and `right` child hashes; odd levels duplicate the final node. Empty snapshots
+use a versioned empty-tree hash.
+
+Generate and verify an inclusion proof for one account without mutating the
+ledger:
+
+```bash
+python scripts/export_ledger_snapshot.py --account-proof treasury:mrwk > treasury-proof.json
+python scripts/export_ledger_snapshot.py --verify-account-proof treasury-proof.json
+```
+
+Account proofs use `mergework.account_balance_proof.v1`, include the snapshot
+ledger anchor, `leaf_count`, `leaf_index`, `leaf_hash`, sibling path,
+`tree_hash`, and bound `root_hash`, and verify from the proof payload alone.
+Changing the account, microunit balance, path, anchor, tree hash, or root hash
+invalidates the proof.
+
 Snapshot `proposal_validation` is intentionally `partial`: the exporter verifies
 committed ledger entries, the hash chain, and fixed-supply conservation, but it
 does not replay every historical treasury proposal, challenge, or governance
